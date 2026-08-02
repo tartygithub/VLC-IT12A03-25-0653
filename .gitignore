@@ -1,0 +1,14 @@
+# Maven build directory
+target/
+
+# Log files
+*.log
+spring_boot.log
+
+# Playwright verification outputs
+verification/
+/home/jules/verification/
+
+# OS metadata
+.DS_Store
+Thumbs.db

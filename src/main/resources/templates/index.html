@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Excel Validator - Dynamic Spreadsheet Parser</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f1f5f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-brand-custom {
+            font-weight: 700;
+            color: #0f172a !important;
+        }
+        .hero-section {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e3a8a 100%);
+            color: white;
+            padding: 40px 0;
+            border-radius: 0 0 24px 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .card-custom {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.04);
+            background-color: #ffffff;
+        }
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            background-color: #f8fafc;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .upload-zone:hover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .badge-success-custom {
+            background-color: #10b981;
+            color: white;
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 8px 16px;
+            border-radius: 50px;
+        }
+        .badge-fail-custom {
+            background-color: #ef4444;
+            color: white;
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 8px 16px;
+            border-radius: 50px;
+        }
+        .metadata-pill {
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+        }
+        .nav-tabs .nav-link {
+            color: #64748b;
+            font-weight: 600;
+            border: none;
+            border-bottom: 3px solid transparent;
+        }
+        .nav-tabs .nav-link.active {
+            color: #3b82f6;
+            background-color: transparent;
+            border-color: #3b82f6;
+        }
+        .table-custom {
+            font-size: 0.9rem;
+        }
+        .table-custom th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            border-bottom: 2px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+    <div class="container">
+        <a class="navbar-brand navbar-brand-custom" th:href="@{/}">
+            <i class="bi bi-file-earmark-spreadsheet-fill text-primary me-2"></i>Excel Validator
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-center">
+                <li class="nav-item">
+                    <a class="nav-link active fw-bold text-primary" th:href="@{/}"><i class="bi bi-house-door me-1"></i>Home</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/profile}"><i class="bi bi-person-gear me-1"></i>Account Settings</a>
+                </li>
+                <li class="nav-item ms-lg-2">
+                    <form th:action="@{/logout}" method="post">
+                        <button type="submit" class="btn btn-outline-danger btn-sm px-3 rounded-pill">
+                            <i class="bi bi-box-arrow-right me-1"></i>Logout
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero header block with configurable title/description details -->
+<div class="hero-section">
+    <div class="container text-center">
+        <div class="d-flex justify-content-center align-items-center gap-3 mb-2">
+            <span class="badge bg-white text-primary px-3 py-2 rounded-pill fw-bold" th:text="'Doc Code: ' + ${expectedDocumentCode}">DOC-001</span>
+            <span class="badge bg-info text-white px-3 py-2 rounded-pill fw-bold" th:text="'Version: ' + ${expectedVersion}">v1.0</span>
+        </div>
+        <h1 class="display-5 fw-bold" th:text="${expectedTitle}">Configurable Spreadsheet Validator</h1>
+        <p class="lead mb-0 opacity-90" th:text="${expectedDescription}">Upload your excel files and process sections dynamically.</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    <div class="row">
+        <!-- Sidebar Upload & Settings -->
+        <div class="col-lg-4 mb-4">
+            <div class="card card-custom p-4 mb-4">
+                <h4 class="fw-bold mb-3 text-dark"><i class="bi bi-cloud-arrow-up-fill me-2 text-primary"></i>Upload Document</h4>
+                <p class="text-secondary small">Upload an Excel file (.xlsx) matching the expected system configurations shown in the header banner.</p>
+
+                <form th:action="@{/upload}" method="post" enctype="multipart/form-data">
+                    <div class="upload-zone mb-3" onclick="document.getElementById('excelFileInput').click();">
+                        <i class="bi bi-file-earmark-excel text-success" style="font-size: 3rem;"></i>
+                        <p class="mt-2 mb-0 fw-semibold text-secondary" id="fileNamePlaceholder">Choose file or drag here</p>
+                        <input type="file" id="excelFileInput" name="file" accept=".xlsx" style="display: none;" onchange="updateFileName(this);" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary rounded-pill py-2"><i class="bi bi-cpu me-1"></i>Process & Validate</button>
+                    </div>
+                </form>
+
+                <hr class="my-4">
+
+                <h5 class="fw-bold mb-2 text-dark">Need a template?</h5>
+                <p class="text-secondary small">Download a pre-formatted Excel template matching the exact current system metadata configuration.</p>
+                <div class="d-grid">
+                    <a th:href="@{/download-sample}" class="btn btn-outline-success rounded-pill btn-sm"><i class="bi bi-download me-1"></i>Download Configured Template</a>
+                </div>
+            </div>
+
+            <!-- Configuration Rules Box -->
+            <div class="card card-custom p-4">
+                <h5 class="fw-bold mb-3 text-dark"><i class="bi bi-gear-fill me-2 text-primary"></i>Configured Metadata Rules</h5>
+                <div class="metadata-pill d-flex justify-content-between align-items-center">
+                    <span class="small fw-semibold text-secondary">Expected Title</span>
+                    <span class="small text-end text-dark fw-bold" th:text="${expectedTitle}">Title</span>
+                </div>
+                <div class="metadata-pill d-flex justify-content-between align-items-center">
+                    <span class="small fw-semibold text-secondary">Expected Description</span>
+                    <span class="small text-end text-dark fw-bold" th:text="${expectedDescription}">Description</span>
+                </div>
+                <div class="metadata-pill d-flex justify-content-between align-items-center">
+                    <span class="small fw-semibold text-secondary">Expected Document Code</span>
+                    <span class="small text-end text-dark fw-bold" th:text="${expectedDocumentCode}">Doc Code</span>
+                </div>
+                <div class="metadata-pill d-flex justify-content-between align-items-center">
+                    <span class="small fw-semibold text-secondary">Expected Version</span>
+                    <span class="small text-end text-dark fw-bold" th:text="${expectedVersion}">Version</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side Dynamic Results Tab -->
+        <div class="col-lg-8">
+            <!-- If Not Processed Yet -->
+            <div th:if="${excelData == null}" class="card card-custom p-5 text-center d-flex flex-column align-items-center justify-content-center" style="min-height: 400px;">
+                <i class="bi bi-receipt-cutoff text-muted" style="font-size: 5rem;"></i>
+                <h3 class="fw-bold mt-3 text-dark">No Document Processed Yet</h3>
+                <p class="text-secondary" style="max-width: 450px;">Upload an Excel workbook from the sidebar. The validation result, sheet sections, and column headers will populate here instantly.</p>
+            </div>
+
+            <!-- If Processed -->
+            <div th:if="${excelData != null}">
+                <!-- Validation Status Alert -->
+                <div class="card card-custom p-4 mb-4">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                        <div>
+                            <span class="text-secondary small d-block">File Processed</span>
+                            <h4 class="fw-bold text-dark mb-0" th:text="${excelData.fileName}">document.xlsx</h4>
+                        </div>
+                        <div>
+                            <span th:if="${excelData.status == 'Processed'}" class="badge-success-custom">
+                                <i class="bi bi-check-circle-fill me-1"></i>Status: PROCESSED
+                            </span>
+                            <span th:if="${excelData.status != 'Processed'}" class="badge-fail-custom">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Status: FAILED
+                            </span>
+                        </div>
+                    </div>
+                    <hr class="my-3">
+                    <p class="mb-0 fw-semibold" th:classappend="${excelData.status == 'Processed' ? 'text-success' : 'text-danger'}">
+                        <i class="bi" th:classappend="${excelData.status == 'Processed' ? 'bi-info-circle-fill' : 'bi-x-circle-fill'}"></i>
+                        <span th:text="${excelData.message}">Status details message</span>
+                    </p>
+                </div>
+
+                <!-- Section Tabs and Columns Grid -->
+                <div th:if="${excelData.status == 'Processed'}" class="card card-custom p-4">
+                    <h5 class="fw-bold mb-3 text-dark"><i class="bi bi-layout-three-columns me-2 text-primary"></i>Dynamic Sections & Columns</h5>
+                    <p class="text-secondary small">Below are the parsed worksheet tabs from the Excel file. Selecting a tab shows its dynamically discovered columns and tabular data.</p>
+
+                    <!-- Nav tabs -->
+                    <ul class="nav nav-tabs mb-4" id="excelTabs" role="tablist">
+                        <li class="nav-item" th:each="sec, iterStat : ${excelData.sections}" role="presentation">
+                            <button class="nav-link" th:classappend="${iterStat.first ? 'active' : ''}"
+                                    th:id="'tab-' + ${iterStat.index}"
+                                    data-bs-toggle="tab"
+                                    th:data-bs-target="'#pane-' + ${iterStat.index}"
+                                    type="button"
+                                    role="tab"
+                                    th:text="${sec.sectionName}">
+                                Sheet1
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Tab panes -->
+                    <div class="tab-content" id="excelTabsContent">
+                        <div class="tab-pane fade" th:classappend="${iterStat.first ? 'show active' : ''}"
+                             th:id="'pane-' + ${iterStat.index}"
+                             th:each="sec, iterStat : ${excelData.sections}"
+                             role="tabpanel">
+
+                            <!-- Columns Display -->
+                            <div class="mb-4">
+                                <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-tag-fill me-1 text-primary"></i>Detected Columns:</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <span class="badge bg-secondary px-3 py-2 rounded-pill" th:each="col : ${sec.columns}" th:text="${col}">Column Name</span>
+                                </div>
+                            </div>
+
+                            <!-- Data Rows Grid -->
+                            <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-table me-1 text-primary"></i>Details Data:</h6>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-striped table-hover table-custom align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th th:each="col : ${sec.columns}" th:text="${col}">Column Header</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="row : ${sec.rows}">
+                                            <td th:each="cell : ${row}" th:text="${cell}">Cell Value</td>
+                                        </tr>
+                                        <tr th:if="${#lists.isEmpty(sec.rows)}">
+                                            <td th:colspan="${#lists.size(sec.columns)}" class="text-center text-muted py-3">No rows found in this sheet.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function updateFileName(input) {
+        var placeholder = document.getElementById('fileNamePlaceholder');
+        if (input.files && input.files.length > 0) {
+            placeholder.innerText = input.files[0].name;
+            placeholder.classList.add('text-primary');
+        } else {
+            placeholder.innerText = "Choose file or drag here";
+            placeholder.classList.remove('text-primary');
+        }
+    }
+</script>
+</body>
+</html>
